@@ -14,7 +14,7 @@
 window.AMN2_CONFIG = {
   project: {
     name: "Amunet II Wind Farm",
-    capacity: "1.1 GW",
+    capacity: "500 MW",
     code: "AMN2",
     epc: "POWERCHINA",
     country: "Egypt",
