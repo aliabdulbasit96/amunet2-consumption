@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amunet II – Consumption Review</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .tabs{display:flex;gap:6px;margin:30px 0 14px;flex-wrap:wrap}
+    .tabs button{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer}
+    .tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+    @media(max-width:860px){.filters{grid-template-columns:1fr 1fr}}
+    .filters label{font-size:.8rem;font-weight:600;color:var(--muted)}
+    td.qty,th.qty{text-align:right}
+    tr.row{cursor:pointer}tr.row:hover{background:#eef4fb}tr.sel{background:#dbe8f7}
+    .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:700}
+    .p-Pending{background:#eef2f1;color:#344}.p-Verified{background:#d1fadf;color:#05603a}.p-Rejected{background:#fee4e2;color:#912018}.p-Query{background:#fef0c7;color:#7a4d00}
+    .editor{position:sticky;bottom:0;background:#fff;border:2px solid var(--brand);border-radius:14px;padding:16px;margin-top:12px;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+    .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .btn.ok{background:#067647;color:#fff}.btn.warn{background:#b54708;color:#fff}.btn.bad{background:#b42318;color:#fff}
+    .stat{display:inline-block;margin-right:16px;font-size:.9rem}.stat b{font-size:1.2rem}
+    .code{font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.06em}
+    .msg{padding:10px 14px;border-radius:10px;margin:10px 0;font-weight:600}.msg.ok{background:#d1fadf;color:#05603a}.msg.err{background:#fee4e2;color:#912018}
+  </style>
+</head>
+<body>
+  <div class="brandbar"><div class="brandbar-inner"><div id="logoLeft" class="logo"></div><div id="logoRight" class="logo right"></div></div></div>
+  <header class="hero"><div class="hero-inner"><div><p class="eyebrow">Amunet II · Environmental team only</p><h1>Consumption Review</h1><p class="sub">Verify invoices, manage companies and logins, publish registers.</p></div></div></header>
+
+  <main class="wrap">
+    <section class="card" id="loginCard">
+      <h2>Sign in</h2>
+      <div class="grid"><div class="field span2"><label for="adminKey">Admin key</label><input id="adminKey" type="password" autocomplete="current-password"></div>
+      <div class="field" style="align-self:end"><button class="btn primary" id="loginBtn" type="button">Open</button></div></div>
+      <p class="hint" id="loginMsg"></p>
+    </section>
+
+    <div id="app" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-t="review" aria-selected="true">Review entries</button>
+        <button role="tab" data-t="companies" aria-selected="false">Companies &amp; logins</button>
+        <button role="tab" data-t="system" aria-selected="false">System</button>
+      </div>
+      <div id="flash"></div>
+
+      <!-- REVIEW -->
+      <section class="card" id="t-review">
+        <div id="stats"></div>
+        <div class="filters">
+          <div><label for="fStream">Type</label><select id="fStream"><option value="">All</option></select></div>
+          <div><label for="fCompany">Company</label><select id="fCompany"><option value="">All</option></select></div>
+          <div><label for="fStatus">Status</label><select id="fStatus"><option value="">All</option><option>Pending</option><option>Query raised</option><option>Verified</option><option>Rejected</option></select></div>
+          <div><label for="fFrom">From</label><input id="fFrom" type="date"></div>
+          <div><label for="fTo">To</label><input id="fTo" type="date"></div>
+          <div style="align-self:end"><button class="btn ghost" id="reload" type="button">Refresh</button></div>
+        </div>
+        <div class="table-wrap"><table id="tbl"><thead><tr><th>Serial</th><th>Date</th><th>Company</th><th>Type</th><th class="qty">Quantity</th><th>Submitted by</th><th>Invoice</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+        <div class="editor" id="editor" hidden>
+          <h3 style="margin:0 0 6px" id="edTitle"></h3>
+          <p class="hint" id="edInfo" style="margin:0 0 10px"></p>
+          <div class="grid">
+            <div class="field"><label for="eInv">Invoice / manifest no.</label><input id="eInv"></div>
+            <div class="field"><label for="eTruck">Truck plate no.</label><input id="eTruck"></div>
+            <div class="field"><label for="eDriver">Driver name</label><input id="eDriver"></div>
+            <div class="field span2"><label for="eComm">Review comments</label><input id="eComm" placeholder="e.g. invoice incomplete – driver name missing"></div>
+            <div class="field"><label for="eBy">Reviewed by</label><input id="eBy"></div>
+          </div>
+          <div class="row-actions">
+            <a class="btn ghost" id="eOpen" target="_blank" rel="noopener">Open invoice ↗</a>
+            <button class="btn ok" data-s="Verified" type="button">Verified</button>
+            <button class="btn warn" data-s="Query raised" type="button">Query raised</button>
+            <button class="btn bad" data-s="Rejected" type="button">Reject (incomplete / wrong)</button>
+            <button class="btn ghost" data-s="Pending" type="button">Back to pending</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPANIES -->
+      <section class="card" id="t-companies" hidden>
+        <h2>Add a company</h2>
+        <div class="grid">
+          <div class="field"><label for="cCode">Code (short, no spaces)</label><input id="cCode" placeholder="e.g. UGA"></div>
+          <div class="field span2"><label for="cName">Company name</label><input id="cName" placeholder="e.g. Uganda Co"></div>
+          <div class="field span2"><label for="cFolder">OneDrive folder (path from OneDrive root)</label><input id="cFolder" placeholder="/Amunet II/3- Consumption/Subcontractors/Uganda Co"></div>
+          <div class="field"><label for="cSort">Order in registers</label><input id="cSort" type="number" value="100"></div>
+          <div class="field"><label for="cFocal">Focal point</label><input id="cFocal"></div>
+          <div class="field"><label for="cMobile">Focal point mobile</label><input id="cMobile"></div>
+          <div class="field" style="align-self:end"><button class="btn primary" id="addCo" type="button">Add company &amp; create login</button></div>
+        </div>
+        <p class="hint">The folder is filled in automatically from the name – change it if the company's folder is somewhere else. Stream / year / month sub-folders are created by the system.</p>
+        <h2 style="margin-top:18px">Companies</h2>
+        <div class="table-wrap"><table id="coTbl"><thead><tr><th>Code</th><th>Name</th><th>Access code</th><th>Active</th><th>OneDrive folder</th><th>Focal point</th><th></th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <!-- SYSTEM -->
+      <section class="card" id="t-system" hidden>
+        <h2>System</h2>
+        <div id="sysInfo"></div>
+        <div class="grid" style="margin-top:12px">
+          <div class="field span2"><label for="regFolder">Registers folder (path from OneDrive root)</label><input id="regFolder" placeholder="/Amunet II/3- Consumption/Registers"></div>
+          <div class="field" style="align-self:end"><button class="btn ghost" id="saveReg" type="button">Save folder</button></div>
+        </div>
+        <div class="row-actions">
+          <button class="btn primary" id="connect" type="button">Connect / reconnect OneDrive</button>
+          <button class="btn ghost" id="rebuild" type="button">Rebuild registers now</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

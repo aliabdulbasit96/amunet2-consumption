@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amunet II – Consumption Tracking</title>
+  <meta name="claude:search" content="A bilingual English and Arabic web form for reporting diesel and water deliveries on a wind farm construction site. Users choose their company and a consumption type, enter date, quantity and unit, and upload the invoice or manifest. Missing or mismatched data is rejected with a clear correction message, and a receipt with a reference number is shown.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="brandbar">
+    <div class="brandbar-inner">
+      <div id="logoLeft" class="logo"></div>
+      <div id="logoRight" class="logo right"></div>
+    </div>
+  </div>
+  <header class="hero">
+    <div class="hero-inner">
+      <svg class="turbine" viewBox="0 0 64 64" aria-hidden="true">
+        <line x1="32" y1="30" x2="32" y2="62" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <g class="blades">
+          <path d="M32 28 L30 6 Q32 3 34 6 Z" fill="currentColor"/>
+          <path d="M32 28 L30 6 Q32 3 34 6 Z" fill="currentColor" transform="rotate(120 32 28)"/>
+          <path d="M32 28 L30 6 Q32 3 34 6 Z" fill="currentColor" transform="rotate(240 32 28)"/>
+        </g>
+        <circle cx="32" cy="28" r="3" fill="currentColor"/>
+      </svg>
+      <div>
+        <p class="eyebrow" id="projLine"></p>
+        <h1>Resource Consumption Register</h1>
+        <p class="sub">Diesel and water consumption reporting for POWERCHINA and subcontractors · <span lang="ar" dir="rtl">تسجيل استهلاك السولار والمياه</span></p>
+      </div>
+    </div>
+    <div id="modeBanner" class="mode-banner" hidden></div>
+  </header>
+
+  <main class="wrap">
+    <form id="entryForm" novalidate>
+      <div id="errorSummary" class="error-summary" role="alert" tabindex="-1" hidden></div>
+
+      <!-- 1. Company -->
+      <section class="card">
+        <h2><span class="num">1</span> Company &amp; submitter <small lang="ar" dir="rtl">الشركة ومقدم البيان</small></h2>
+        <div class="grid">
+          <div class="field span2">
+            <label for="company">Company <span class="ar">الشركة</span></label>
+            <select id="company" name="company" required></select>
+          </div>
+          <div class="field">
+            <label for="accessCode">Company access code <span class="ar">كود الشركة</span></label>
+            <input id="accessCode" name="accessCode" type="password" autocomplete="off" required placeholder="Issued by the Environmental team">
+          </div>
+          <div class="field">
+            <label for="submitterName">Your full name <span class="ar">الاسم بالكامل</span></label>
+            <input id="submitterName" name="submitterName" required autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="submitterRole">Position <span class="ar">الوظيفة</span></label>
+            <input id="submitterRole" name="submitterRole" required placeholder="e.g. HSE Officer, Store Keeper">
+          </div>
+          <div class="field">
+            <label for="submitterPhone">Mobile no. <span class="ar">رقم الموبايل</span></label>
+            <input id="submitterPhone" name="submitterPhone" type="tel" required placeholder="e.g. 01xxxxxxxxx">
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Stream -->
+      <section class="card">
+        <h2><span class="num">2</span> Consumption type <small lang="ar" dir="rtl">نوع الاستهلاك</small></h2>
+        <div id="streamPicker" class="streams" role="radiogroup" aria-label="Consumption type"></div>
+        <p class="field-error" id="streamError" hidden></p>
+      </section>
+
+      <!-- 3. Quantity -->
+      <section class="card">
+        <h2><span class="num">3</span> Date &amp; quantity <small lang="ar" dir="rtl">التاريخ والكمية</small></h2>
+        <div class="grid">
+          <div class="field">
+            <label for="entryDate">Delivery / consumption date <span class="ar">تاريخ التوريد</span></label>
+            <input id="entryDate" name="entryDate" type="date" required>
+          </div>
+          <div class="field">
+            <label for="quantity">Quantity <span class="ar">الكمية</span></label>
+            <input id="quantity" name="quantity" type="number" inputmode="decimal" min="0" step="any" required>
+          </div>
+          <div class="field">
+            <label>Unit <span class="ar">الوحدة</span></label>
+            <div id="unitPicker" class="segmented" role="radiogroup" aria-label="Unit"></div>
+          </div>
+          <div class="field span3" id="stdHint" hidden><p class="hint" id="stdHintText"></p></div>
+          <div id="extraFields" class="grid span3 nested"></div>
+        </div>
+      </section>
+
+      <!-- 4. Upload -->
+      <section class="card">
+        <h2><span class="num">4</span> Upload invoice / manifest <small lang="ar" dir="rtl">رفع المستند</small></h2>
+        <label id="dropZone" class="drop" for="files">
+          <input id="files" name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png">
+          <strong>Tap to take a photo or choose files</strong>
+          <span id="fileRules" class="hint"></span>
+        </label>
+        <ul id="fileList" class="file-list"></ul>
+        <div class="grid">
+          <div class="field span3">
+            <label for="remarks">Remarks <span class="ar">ملاحظات</span> <em class="opt">(required if prompted)</em></label>
+            <textarea id="remarks" name="remarks" rows="2" placeholder="e.g. monthly invoice covering several deliveries; partial delivery; quantity above normal because…"></textarea>
+          </div>
+          <div class="field span3">
+            <label class="check"><input type="checkbox" id="docComplete" required>
+              <span>The uploaded invoice / manifest is clear and shows the invoice no., date, truck no., driver name, quantity and receiver signature. Incomplete documents will be rejected at review.
+              <span class="ar block" dir="rtl">الفاتورة المرفوعة واضحة وتوضح رقم الفاتورة والتاريخ ورقم السيارة واسم السائق والكمية وتوقيع المستلم، وأي مستند ناقص سيتم رفضه.</span></span></label>
+          </div>
+          <div class="field span3" id="highQtyWrap" hidden>
+            <label class="check warn"><input type="checkbox" id="highQtyConfirm">
+              <span id="highQtyText"></span></label>
+          </div>
+          <div class="field span3">
+            <label class="check"><input type="checkbox" id="declaration" required>
+              <span>I confirm this information is true and matches the attached document. False entries will be reported to the Employer and lenders.
+              <span class="ar block" dir="rtl">أقر بأن البيانات صحيحة ومطابقة للمستند المرفق.</span></span></label>
+          </div>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button type="submit" id="submitBtn" class="btn primary">Submit entry</button>
+        <button type="reset" class="btn ghost">Clear form</button>
+      </div>
+    </form>
+
+    <!-- Receipt -->
+    <section id="receipt" class="card receipt" hidden>
+      <div class="tick">✓</div>
+      <h2>Entry submitted <small lang="ar" dir="rtl">تم التسجيل بنجاح</small></h2>
+      <p>Reference: <strong id="rcptRef" class="ref"></strong></p>
+      <dl id="rcptBody"></dl>
+      <p class="hint" id="rcptNote"></p>
+      <div class="actions">
+        <button class="btn primary" id="newEntryBtn" type="button">Submit another entry</button>
+        <button class="btn ghost" type="button" onclick="window.print()">Print receipt</button>
+      </div>
+    </section>
+
+    <section class="card" id="historyCard" hidden>
+      <h2>Submitted from this device <small>(last 20)</small></h2>
+      <div class="table-wrap"><table id="historyTable"><thead><tr><th>Reference</th><th>Date</th><th>Company</th><th>Stream</th><th>Qty</th><th>Invoice file</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Amunet II Environmental &amp; Social Management System · Records support IFC PS3 / EBRD PR3 resource-efficiency monitoring.</p>
+    <p id="footContact"></p>
+  </footer>
+
+  <div id="overlay" class="overlay" hidden><div class="spinner"></div><p id="overlayText">Uploading and validating…</p></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
